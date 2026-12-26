@@ -1,0 +1,31 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "deepseek-chat",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Access はホスト名単位で掛けるため、別のホスト名を残すと認証を通らない入口になる
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "chat.hol1kgmg.com", "custom_domain": true }],
+  "vars": {
+    "PUBLIC_HOST": "chat.hol1kgmg.com",
+    "DEEPSEEK_ORIGIN": "https://api.deepseek.com"
+  },
+  "secrets": {
+    "required": ["ACCESS_TEAM_DOMAIN", "ACCESS_AUD", "ALLOWED_EMAIL", "DEEPSEEK_API_KEY"]
+  },
+  "containers": [
+    {
+      "class_name": "ChatContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "dsh": { "dockerfile": "./container/Dockerfile" } }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CHAT", "class_name": "ChatContainer" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatContainer"] }],
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "deepseek-chat-backups" }]
+}

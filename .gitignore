@@ -9,3 +9,8 @@
 .DS_Store
 *.log
 apm_modules/
+
+node_modules/
+.wrangler/
+worker/worker-configuration.d.ts
+.dev.vars*

@@ -1,0 +1,23 @@
+{
+  "name": "my-deepseek-hernes-field",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "types": "wrangler types worker/worker-configuration.d.ts",
+    "typecheck": "npm run types && tsc --noEmit",
+    "test": "node --test 'worker/test/*.test.ts'",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@cloudflare/sandbox": "1.0.3",
+    "jose": "6.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "7.1.2",
+    "wrangler": "4.177.0"
+  }
+}

@@ -1,0 +1,6 @@
+- id: agent-preset-registry
+  config:
+    default: chat
+- id: workspace-controller
+  config:
+    documentsDirectory: /data
