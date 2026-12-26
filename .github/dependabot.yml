@@ -5,6 +5,7 @@ updates:
   # .github/workflows/ 配下の全 workflow が対象。タグと actions.lock を更新する。
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     # 派生側の template-sync（土曜 09:00）より前に終えるため nix と同じ時刻にそろえる
     schedule:
       interval: weekly
@@ -16,6 +17,7 @@ updates:
 
   - package-ecosystem: nix
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
       day: saturday
@@ -29,6 +31,7 @@ updates:
   # jactionlint ignore=dependabot-syntax,dependabot-cooldown
   - package-ecosystem: apm
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
       day: saturday

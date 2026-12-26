@@ -1,5 +1,5 @@
-# {app name}
-{アプリの概要}
+# my-deepseek-hernes-field
+Cloudflare Containers 上で DeepSeek Harness を動かし、Cloudflare Access で自分だけに公開する DeepSeek チャット。
 
 ## 前提条件
 

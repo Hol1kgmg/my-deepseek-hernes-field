@@ -1,20 +1,8 @@
-# First Run
-If README.md still contains `{app name}`, this repository was just generated from the template.
-Run the `init-from-template` skill before any other work.
-
 # Project Overview
-{Describe the project (e.g. Dotfiles management project for macOS using Nix and Home-Manager)}
+Cloudflare Containers 上で DeepSeek Harness を動かし、Cloudflare Access で自分だけに公開する DeepSeek チャット。
 
 # Setup and Basic Usage
 Setup instructions and basic usage are documented in [README.md](./README.md).
-
-# Directory Structure
-{Remove this whole section if a directory structure document is not needed}
-See [{DIRECTORY_STRUCTURE_FILE}.md](./{DIRECTORY_STRUCTURE_FILE}.md) for details.
-
-# Troubleshooting
-{Remove this whole section if a troubleshooting document is not needed}
-- Setup and daily usage issues: See [{TROUBLESHOOTING_FILE}.md](./{TROUBLESHOOTING_FILE}.md)
 
 # Work Rules
 1. Propose implementation plan
