@@ -1,7 +1,110 @@
 # my-deepseek-hernes-field
 Cloudflare Containers 上で DeepSeek Harness を動かし、Cloudflare Access で自分だけに公開する DeepSeek チャット。
 
-## 前提条件
+> [!NOTE]
+> 動作はローカル（Access と DeepSeek API は模擬サーバー）でだけ確認済みです。Cloudflare にはまだデプロイしていません。
+
+## 構成
+
+```
+ブラウザ
+  → Cloudflare Access（ログイン）
+  → Worker（本人かを再確認）
+  → Durable Object（コンテナの起動・停止、履歴の保存・復元）
+  → コンテナ（DeepSeek Harness の Web UI）
+  → Worker（API キーを付ける）
+  → DeepSeek API
+```
+
+会話の履歴と設定は R2 に保存します。設計の理由は [adr/my-deepseek-hernes-field/](adr/my-deepseek-hernes-field/) にあります。
+
+| パス | 内容 |
+|---|---|
+| [`worker/`](worker/) | 本人確認、コンテナの管理、API キーの付与 |
+| [`container/`](container/) | DeepSeek Harness（`dsh`）のイメージ |
+| [`wrangler.jsonc`](wrangler.jsonc) | Cloudflare の設定 |
+
+## 公開手順
+
+次のものが必要です。
+
+- Workers の有料プラン（月額 5 ドル。Containers は無料プランでは使えない）
+- Cloudflare に登録済みのドメインと、有効にした Zero Trust
+- DeepSeek の API キー
+- 手元で動く Docker（デプロイ時にイメージをビルドする）
+
+別のドメインで使う場合は、先に `wrangler.jsonc` の `routes` と `PUBLIC_HOST` の両方を書き換えてください。
+
+1. 依存を入れ、Cloudflare にログインします。
+
+   ```bash
+   npm ci
+   npx wrangler login
+   ```
+
+2. 履歴を保存する R2 バケットを作ります。
+
+   ```bash
+   npx wrangler r2 bucket create deepseek-chat-backups
+   ```
+
+3. ダッシュボードの **Zero Trust** > **Access controls** > **Applications** で **Create new application** を選び、**Self-hosted and private** のアプリを作ります。
+
+   - **Add public hostname** で `chat.hol1kgmg.com` をパスなしで指定する
+   - ポリシーは Allow を 1 つだけ作り、Include の **Emails** に自分のメールアドレスを指定する
+
+   Worker の画面にある Access の設定（Worker 単位の保護）は使わないでください。WebSocket が 403 になり、チャットが動きません。
+
+4. `.dev.vars.production` を作り、秘密情報を書きます。このファイルは gitignore 済みです。
+
+   ```bash
+   ACCESS_TEAM_DOMAIN=https://<チーム名>.cloudflareaccess.com
+   ACCESS_AUD=<Access アプリの Application Audience (AUD) Tag>
+   ALLOWED_EMAIL=<ログインに使うメールアドレス>
+   DEEPSEEK_API_KEY=<DeepSeek の API キー>
+   ```
+
+   `ACCESS_TEAM_DOMAIN` は `https://` から書き、末尾に `/` を付けません。
+
+5. デプロイします。
+
+   ```bash
+   npm run deploy -- --secrets-file .dev.vars.production
+   ```
+
+   秘密情報は Cloudflare に残るので、2 回目からは `npm run deploy` だけで済みます。`.dev.vars.production` は消してかまいません。
+
+6. https://chat.hol1kgmg.com を開き、Access のログイン画面が出ることを確かめます。ログインせずにチャットが開いた場合は、Access の設定を見直してください。
+
+## 使い方
+
+https://chat.hol1kgmg.com を開いてログインすると、チャットモードで始まります。止まっている状態から開くと、起動を待つ時間があります（ローカルでは約 4 秒）。
+
+- **タブを開いている間は、使っていなくてもコンテナが動き続け、課金も続きます。** 使い終わったらタブを閉じてください
+- タブを閉じると、約 10 分後にコンテナが止まります。時間のかかる処理を任せたままタブを閉じると、処理の途中でも止まります
+- 履歴は変更があれば 1 分ごとに保存します。コンテナが異常終了すると、直前の約 1 分の内容は失われることがあります
+- コンテナから通信できるのは `api.deepseek.com` だけです。パッケージの取得や `git clone` はできません
+
+料金は、使うインスタンス（`basic`: メモリ 1 GiB、ディスク 4 GB）では、メモリの無料枠が月 25 時間分です。超えた分はメモリとディスクで 1 時間あたり約 0.01 ドルで、CPU は使った分だけ加算されます（[Containers の料金](https://developers.cloudflare.com/containers/platform/pricing/)、2026 年 12 月時点）。DeepSeek API の料金は別にかかります。
+
+## アプリの開発
+
+```bash
+npm ci
+npm run typecheck   # 型の生成と検査
+npm test            # Worker のテスト
+```
+
+`dsh` を更新するときは、`container/` でバージョンを指定して lock を作り直し、デプロイします。
+
+```bash
+cd container
+npm install --package-lock-only --save-exact @deepseek-ai/dsh@<バージョン>
+```
+
+`@cloudflare/sandbox` を更新するときは、`package.json` と `container/Dockerfile` の `cloudflare/sandbox` イメージを同じ版にしてください。版が違うと、履歴の保存に失敗することがあります。
+
+## 開発環境の前提条件
 
 [Nix](https://nixos.org/)（Flakes 有効）と [direnv](https://direnv.net/) がインストールされ、シェルに統合されていること。
 
